@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OG Preview — Meta Tag Previewer & Generator</title>
+<meta name="description" content="Preview how your links look on Twitter, Facebook, LinkedIn, Discord, and Slack. Generate OG and Twitter Card meta tags.">
+<meta property="og:title" content="OG Preview — Meta Tag Generator">
+<meta property="og:description" content="See how your link cards look everywhere. Generate perfect meta tags.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--surface:#161b22;--surface2:#1c2230;
+  --border:#30363d;--text:#e6edf3;--muted:#8b949e;--dim:#555d6b;
+  --accent:#539bf5;--accent2:#57ab5a;--orange:#e5954b;--red:#e5534b;
+  --radius:10px;
+  --font-sans:'Inter',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+}
+html{font-size:16px}
+body{background:var(--bg);color:var(--text);font-family:var(--font-sans);line-height:1.6;min-height:100dvh}
+.container{max-width:960px;margin:0 auto;padding:24px 16px 80px}
+header{text-align:center;padding:32px 0 28px}
+h1{font-size:clamp(1.8rem,4vw,2.4rem);font-weight:800;letter-spacing:-.5px;margin-bottom:6px}
+h1 .a{color:var(--accent)}
+.subtitle{color:var(--muted);font-size:.9rem}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:24px;border-bottom:1px solid var(--border);padding-bottom:0}
+.tab{
+  padding:10px 20px;font-size:.88rem;font-weight:600;cursor:pointer;
+  border:none;background:none;color:var(--muted);border-bottom:2px solid transparent;
+  transition:color .2s,border-color .2s;font-family:var(--font-sans);
+}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.panel{display:none}.panel.active{display:block}
+
+/* Form */
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+input[type="text"],input[type="url"],textarea{
+  width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:10px 14px;color:var(--text);font-family:var(--font-mono);font-size:.85rem;outline:none;
+}
+input:focus,textarea:focus{border-color:var(--accent)}
+textarea{min-height:160px;resize:vertical;line-height:1.5;tab-size:2}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.btn{
+  background:var(--accent);color:#fff;border:none;border-radius:var(--radius);
+  padding:10px 20px;font-weight:600;font-size:.88rem;cursor:pointer;
+  transition:background .2s,transform .1s;font-family:var(--font-sans);
+}
+.btn:hover{filter:brightness(1.15)}.btn:active{transform:scale(.97)}
+.btn--secondary{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn--secondary:hover{background:var(--surface)}
+.btn--green{background:var(--accent2)}
+.controls{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}
+
+/* Validation */
+.validation{margin:20px 0}
+.val-item{
+  display:flex;align-items:center;gap:8px;padding:6px 0;font-size:.88rem;
+  border-bottom:1px solid rgba(48,54,61,.3);
+}
+.val-item:last-child{border-bottom:none}
+.val-icon{width:20px;text-align:center;flex-shrink:0}
+.val-pass{color:var(--accent2)}.val-warn{color:var(--orange)}.val-fail{color:var(--red)}
+
+/* Platform cards */
+.previews{display:grid;gap:20px;margin-top:24px}
+.preview-label{
+  font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;
+  letter-spacing:1px;margin-bottom:8px;
+}
+
+/* Twitter card */
+.tw-card{
+  border-radius:16px;overflow:hidden;border:1px solid #2f3336;
+  max-width:506px;background:#000;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+.tw-img{width:100%;height:260px;object-fit:cover;background:#1a1a2e;display:flex;align-items:center;justify-content:center;color:#555;font-size:.85rem}
+.tw-body{padding:12px 14px}
+.tw-domain{font-size:.82rem;color:#71767b}
+.tw-title{font-size:.94rem;font-weight:700;color:#e7e9ea;margin:2px 0;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tw-desc{font-size:.82rem;color:#71767b;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* Facebook card */
+.fb-card{
+  border-radius:0;overflow:hidden;border:1px solid #3a3b3c;
+  max-width:500px;background:#242526;font-family:Helvetica,Arial,sans-serif;
+}
+.fb-img{width:100%;height:261px;object-fit:cover;background:#1a1a2e;display:flex;align-items:center;justify-content:center;color:#555;font-size:.85rem}
+.fb-body{padding:10px 12px;border-top:1px solid #3a3b3c}
+.fb-domain{font-size:.76rem;color:#b0b3b8;text-transform:uppercase;letter-spacing:.3px}
+.fb-title{font-size:.96rem;font-weight:600;color:#e4e6eb;margin:3px 0;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fb-desc{font-size:.83rem;color:#b0b3b8;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
+
+/* LinkedIn card */
+.li-card{
+  border-radius:8px;overflow:hidden;border:1px solid #38434f;
+  max-width:520px;background:#1b1f23;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+.li-img{width:100%;height:270px;object-fit:cover;background:#1a1a2e;display:flex;align-items:center;justify-content:center;color:#555;font-size:.85rem}
+.li-body{padding:10px 16px 14px}
+.li-title{font-size:.9rem;font-weight:600;color:#e9e5df;margin-bottom:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.li-domain{font-size:.76rem;color:#ffffffa6}
+
+/* Discord card */
+.dc-card{
+  border-radius:4px;overflow:hidden;border-left:4px solid var(--accent);
+  max-width:520px;background:#2b2d31;font-family:gg sans,Noto Sans,Helvetica Neue,Helvetica,Arial,sans-serif;
+  padding:8px 16px 16px;
+}
+.dc-domain{font-size:.75rem;color:#b5bac1;margin-bottom:4px}
+.dc-title{font-size:1rem;font-weight:600;color:#00a8fc;margin-bottom:4px;line-height:1.3}
+.dc-desc{font-size:.88rem;color:#dbdee1;line-height:1.4;margin-bottom:8px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.dc-img{width:100%;max-height:300px;object-fit:cover;border-radius:4px;background:#1a1a2e;min-height:80px;display:flex;align-items:center;justify-content:center;color:#555;font-size:.85rem}
+
+/* Slack card */
+.sl-card{
+  border-radius:0;overflow:hidden;border-left:4px solid #4a154b;
+  max-width:520px;background:#1a1d21;font-family:Slack-Lato,Lato,appleLogo,sans-serif;
+  padding:8px 12px;
+}
+.sl-domain{font-size:.82rem;font-weight:700;color:#e8e8e8;margin-bottom:4px}
+.sl-title{font-size:.88rem;color:#1d9bd1;font-weight:700;margin-bottom:2px}
+.sl-desc{font-size:.82rem;color:#ababad;line-height:1.4;margin-bottom:8px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sl-img{width:100%;max-height:250px;object-fit:cover;border-radius:4px;background:#1a1a2e;min-height:60px;display:flex;align-items:center;justify-content:center;color:#555;font-size:.85rem}
+
+/* Code output */
+.code-out{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;font-family:var(--font-mono);font-size:.8rem;line-height:1.7;
+  white-space:pre-wrap;word-break:break-all;color:var(--muted);
+  max-height:400px;overflow-y:auto;margin-top:16px;
+}
+.code-out .tag{color:var(--red)}.code-out .attr{color:var(--orange)}.code-out .val{color:var(--accent2)}
+
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--accent2);color:#fff;padding:10px 24px;border-radius:var(--radius);
+  font-size:.9rem;font-weight:600;opacity:0;transition:all .3s;pointer-events:none;z-index:100;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{text-align:center;margin-top:48px;padding-top:24px;border-top:1px solid var(--border);font-size:.8rem;color:var(--dim)}
+
+@media(max-width:600px){
+  .form-row{grid-template-columns:1fr}
+  .controls{flex-direction:column}.btn{width:100%}
+  .tabs{overflow-x:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>OG<span class="a">Preview</span></h1>
+    <p class="subtitle">Preview link cards across platforms. Generate perfect meta tags.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('preview')">Preview</button>
+    <button class="tab" onclick="switchTab('generate')">Generate</button>
+  </div>
+
+  <!-- Preview Panel -->
+  <div id="previewPanel" class="panel active">
+    <label for="headInput" class="sr-only">Paste HTML head content</label>
+    <textarea id="headInput" placeholder='Paste your <head> content or just the meta tags...&#10;&#10;<meta property="og:title" content="My Page Title">&#10;<meta property="og:description" content="Page description here">&#10;<meta property="og:image" content="https://example.com/image.jpg">&#10;<meta name="twitter:card" content="summary_large_image">'></textarea>
+    <div class="controls">
+      <button class="btn" onclick="parsePreview()">Preview</button>
+      <button class="btn btn--secondary" onclick="loadPreviewExample()">Load Example</button>
+    </div>
+    <div id="previewResults"></div>
+  </div>
+
+  <!-- Generate Panel -->
+  <div id="generatePanel" class="panel">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="genTitle">Title *</label>
+        <input type="text" id="genTitle" placeholder="My Awesome Project">
+      </div>
+      <div class="form-group">
+        <label for="genSiteName">Site Name</label>
+        <input type="text" id="genSiteName" placeholder="Rocket Labs">
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="genDesc">Description *</label>
+      <input type="text" id="genDesc" placeholder="A brief description of your page (60-160 chars ideal)">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="genImage">Image URL</label>
+        <input type="url" id="genImage" placeholder="https://example.com/og-image.png">
+      </div>
+      <div class="form-group">
+        <label for="genUrl">Page URL</label>
+        <input type="url" id="genUrl" placeholder="https://example.com/page">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="genTwitter">Twitter Handle</label>
+        <input type="text" id="genTwitter" placeholder="@rocketlabsai">
+      </div>
+      <div class="form-group">
+        <label for="genType">OG Type</label>
+        <input type="text" id="genType" placeholder="website" value="website">
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn btn--green" onclick="generateTags()">Generate Tags</button>
+      <button class="btn btn--secondary" onclick="generateAndPreview()">Generate & Preview</button>
+    </div>
+    <div id="generateResults"></div>
+  </div>
+
+  <footer>Built by Rocket Labs AI</footer>
+</div>
+
+<div id="toast" class="toast" role="alert" aria-live="assertive"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+function showToast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000)}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.tab[onclick*="${name}"]`).classList.add('active');
+  $(name + 'Panel').classList.add('active');
+}
+
+// ─── Parser ──────────────────────────────────────────────────
+function parseMeta(html) {
+  const tags = {};
+  const re = /<meta\s+(?:[^>]*?\s)?(?:property|name)\s*=\s*["']([^"']+)["'][^>]*?\scontent\s*=\s*["']([^"']*)["'][^>]*?>/gi;
+  const re2 = /<meta\s+[^>]*?content\s*=\s*["']([^"']*)["'][^>]*?\s(?:property|name)\s*=\s*["']([^"']+)["'][^>]*?>/gi;
+  let m;
+  while ((m = re.exec(html)) !== null) tags[m[1].toLowerCase()] = m[2];
+  while ((m = re2.exec(html)) !== null) tags[m[2].toLowerCase()] = m[1];
+
+  // Extract title tag
+  const titleMatch = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+  if (titleMatch) tags['_title'] = titleMatch[1].trim();
+
+  return {
+    title: tags['og:title'] || tags['twitter:title'] || tags['_title'] || '',
+    description: tags['og:description'] || tags['twitter:description'] || tags['description'] || '',
+    image: tags['og:image'] || tags['twitter:image'] || '',
+    siteName: tags['og:site_name'] || '',
+    url: tags['og:url'] || '',
+    type: tags['og:type'] || 'website',
+    twitterCard: tags['twitter:card'] || 'summary_large_image',
+    twitterSite: tags['twitter:site'] || '',
+    twitterCreator: tags['twitter:creator'] || '',
+    raw: tags,
+  };
+}
+
+function getDomain(url) {
+  try { return new URL(url).hostname; } catch { return url ? url.replace(/https?:\/\//, '').split('/')[0] : 'example.com'; }
+}
+
+// ─── Validation ──────────────────────────────────────────────
+function validate(data) {
+  const checks = [];
+  const pass = (msg) => checks.push({ status: 'pass', msg });
+  const warn = (msg) => checks.push({ status: 'warn', msg });
+  const fail = (msg) => checks.push({ status: 'fail', msg });
+
+  data.title ? (data.title.length > 60 ? warn(`Title is ${data.title.length} chars (recommended: under 60)`) : pass('Title present')) : fail('Missing og:title');
+  data.description ? (data.description.length > 160 ? warn(`Description is ${data.description.length} chars (recommended: under 160)`) : data.description.length < 50 ? warn('Description is short (recommended: 50-160 chars)') : pass('Description present and good length')) : fail('Missing og:description');
+  data.image ? pass('Image URL present') : warn('Missing og:image — link cards will have no thumbnail');
+  data.url ? pass('og:url present') : warn('Missing og:url — some platforms may use the shared URL');
+  data.siteName ? pass('og:site_name present') : warn('Missing og:site_name');
+  data.raw['twitter:card'] ? pass('twitter:card present') : warn('Missing twitter:card — defaults to summary');
+  if (data.image && !data.image.startsWith('http')) fail('og:image should be an absolute URL');
+
+  return checks;
+}
+
+// ─── Platform Mockups ────────────────────────────────────────
+function renderPreviews(data) {
+  const domain = getDomain(data.url);
+  const title = esc(data.title || 'Untitled');
+  const desc = esc(data.description || '');
+  const siteName = esc(data.siteName || domain);
+  const imgHtml = data.image
+    ? `<img src="${esc(data.image)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.textContent='Image failed to load'">`
+    : 'No image';
+
+  return `
+    <div class="previews">
+      <div>
+        <div class="preview-label">Twitter / X</div>
+        <div class="tw-card">
+          <div class="tw-img">${imgHtml}</div>
+          <div class="tw-body">
+            <div class="tw-domain">${esc(domain)}</div>
+            <div class="tw-title">${title}</div>
+            <div class="tw-desc">${desc}</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="preview-label">Facebook</div>
+        <div class="fb-card">
+          <div class="fb-img">${imgHtml}</div>
+          <div class="fb-body">
+            <div class="fb-domain">${esc(domain)}</div>
+            <div class="fb-title">${title}</div>
+            <div class="fb-desc">${desc}</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="preview-label">LinkedIn</div>
+        <div class="li-card">
+          <div class="li-img">${imgHtml}</div>
+          <div class="li-body">
+            <div class="li-title">${title}</div>
+            <div class="li-domain">${siteName} &middot; ${esc(domain)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="preview-label">Discord</div>
+        <div class="dc-card">
+          <div class="dc-domain">${siteName}</div>
+          <div class="dc-title">${title}</div>
+          <div class="dc-desc">${desc}</div>
+          ${data.image ? `<div class="dc-img">${imgHtml}</div>` : ''}
+        </div>
+      </div>
+
+      <div>
+        <div class="preview-label">Slack</div>
+        <div class="sl-card">
+          <div class="sl-domain">${siteName}</div>
+          <div class="sl-title">${title}</div>
+          <div class="sl-desc">${desc}</div>
+          ${data.image ? `<div class="sl-img">${imgHtml}</div>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderValidation(checks) {
+  const icons = { pass: '<span class="val-icon val-pass">&#10003;</span>', warn: '<span class="val-icon val-warn">&#9888;</span>', fail: '<span class="val-icon val-fail">&#10007;</span>' };
+  return `<div class="validation">${checks.map(c => `<div class="val-item">${icons[c.status]}<span>${c.msg}</span></div>`).join('')}</div>`;
+}
+
+// ─── Actions ─────────────────────────────────────────────────
+function parsePreview() {
+  const html = $('headInput').value.trim();
+  if (!html) { showToast('Paste your meta tags first'); return; }
+  const data = parseMeta(html);
+  const checks = validate(data);
+  $('previewResults').innerHTML = renderValidation(checks) + renderPreviews(data);
+}
+
+function generateTags() {
+  const title = $('genTitle').value.trim();
+  const desc = $('genDesc').value.trim();
+  if (!title) { showToast('Title is required'); return; }
+
+  const image = $('genImage').value.trim();
+  const url = $('genUrl').value.trim();
+  const siteName = $('genSiteName').value.trim();
+  const twitter = $('genTwitter').value.trim();
+  const type = $('genType').value.trim() || 'website';
+
+  let tags = '';
+  tags += `<!-- Open Graph -->\n`;
+  tags += `<meta property="og:title" content="${esc(title)}">\n`;
+  tags += `<meta property="og:description" content="${esc(desc)}">\n`;
+  tags += `<meta property="og:type" content="${esc(type)}">\n`;
+  if (url) tags += `<meta property="og:url" content="${esc(url)}">\n`;
+  if (image) tags += `<meta property="og:image" content="${esc(image)}">\n`;
+  if (siteName) tags += `<meta property="og:site_name" content="${esc(siteName)}">\n`;
+  tags += `\n<!-- Twitter Card -->\n`;
+  tags += `<meta name="twitter:card" content="summary_large_image">\n`;
+  tags += `<meta name="twitter:title" content="${esc(title)}">\n`;
+  tags += `<meta name="twitter:description" content="${esc(desc)}">\n`;
+  if (image) tags += `<meta name="twitter:image" content="${esc(image)}">\n`;
+  if (twitter) tags += `<meta name="twitter:site" content="${esc(twitter)}">\n`;
+
+  const raw = tags.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"');
+  const highlighted = tags.replace(/(&lt;\/?meta)/g, '<span class="tag">$1</span>')
+    .replace(/(property|name|content)=/g, '<span class="attr">$1</span>=')
+    .replace(/"([^"]*)"/g, '"<span class="val">$1</span>"');
+
+  $('generateResults').innerHTML = `
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn btn--secondary" onclick="copyGenerated()">Copy Tags</button>
+    </div>
+    <div class="code-out" id="codeOutput">${highlighted}</div>`;
+
+  window._lastGeneratedTags = raw;
+}
+
+function generateAndPreview() {
+  generateTags();
+  const data = {
+    title: $('genTitle').value.trim(),
+    description: $('genDesc').value.trim(),
+    image: $('genImage').value.trim(),
+    url: $('genUrl').value.trim(),
+    siteName: $('genSiteName').value.trim(),
+    twitterCard: 'summary_large_image',
+    twitterSite: $('genTwitter').value.trim(),
+    raw: {},
+  };
+  const checks = validate(data);
+  $('generateResults').innerHTML += renderValidation(checks) + renderPreviews(data);
+}
+
+function copyGenerated() {
+  if (!window._lastGeneratedTags) return;
+  navigator.clipboard.writeText(window._lastGeneratedTags)
+    .then(() => showToast('Meta tags copied!'))
+    .catch(() => showToast('Copy failed'));
+}
+
+function loadPreviewExample() {
+  $('headInput').value = `<title>Rocket Labs — Free Developer Tools</title>
+<meta property="og:title" content="Rocket Labs — Free Developer Tools">
+<meta property="og:description" content="17 free developer tools. No sign-up. No API keys. Your data never leaves your browser.">
+<meta property="og:image" content="https://rktlabs.dev/og-image.png">
+<meta property="og:url" content="https://devtools-hub-zeta.vercel.app">
+<meta property="og:site_name" content="Rocket Labs">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@rocketlabsai">
+<meta name="twitter:title" content="Rocket Labs — Free Developer Tools">
+<meta name="twitter:description" content="17 free developer tools. No sign-up. No API keys.">
+<meta name="twitter:image" content="https://rktlabs.dev/og-image.png">`;
+  parsePreview();
+}
+
+$('headInput').addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey) && e.key === 'Enter') parsePreview(); });
+</script>
+
+</body>
+</html>
